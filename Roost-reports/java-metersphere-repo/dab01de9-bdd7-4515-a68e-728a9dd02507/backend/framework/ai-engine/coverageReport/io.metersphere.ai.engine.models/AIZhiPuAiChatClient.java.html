@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AIZhiPuAiChatClient.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">metersphere-ai-engine</a> &gt; <a href="index.source.html" class="el_package">io.metersphere.ai.engine.models</a> &gt; <span class="el_source">AIZhiPuAiChatClient.java</span></div><h1>AIZhiPuAiChatClient.java</h1><pre class="source lang-java linenums">package io.metersphere.ai.engine.models;
+
+import io.metersphere.ai.engine.common.AIChatClient;
+import io.metersphere.ai.engine.common.AIChatOptions;
+import io.metersphere.ai.engine.common.AIModelType;
+import io.metersphere.ai.engine.common.AIRegister;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.zhipuai.ZhiPuAiChatModel;
+import org.springframework.ai.zhipuai.ZhiPuAiChatOptions;
+import org.springframework.ai.zhipuai.api.ZhiPuAiApi;
+import org.springframework.stereotype.Component;
+
+/**
+ * CrmZhiPuAiChatModel 类实现了 {@link AIChatClient} 接口， 用于构建基于知蒲AI的聊天模型及其对应的聊天客户端。
+ * &lt;p&gt;
+ * 通过 {@link AIRegister} 注解注册，模型类型为 {@link AIModelType#ZHI_PU_AI}。
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * 使用示例： &lt;pre&gt;
+ *     CrmZhiPuAiChatModel model = new CrmZhiPuAiChatModel();
+ *     ChatClient client = model.chatClient(options);
+ * &lt;/pre&gt;
+ * &lt;/p&gt;
+ *
+ * @see AIChatClient
+ */
+@AIRegister(AIModelType.ZHI_PU_AI)
+@Component
+<span class="fc" id="L30">public class AIZhiPuAiChatClient extends AIChatClient {</span>
+
+	/**
+	 * 创建并返回基于知蒲AI的 {@link ChatClient} 实例。
+	 * @param options 聊天选项，包括 API Key、Base URL 以及模型类型等信息
+	 * @return 构建好的 ChatClient 实例
+	 */
+	@Override
+	public ChatClient chatClient(AIChatOptions options) {
+<span class="fc" id="L39">		ChatClient.Builder builder = ChatClient.builder(chatModel(options));</span>
+
+		// 添加默认顾问
+<span class="fc" id="L42">		this.addAdvisor(options, builder);</span>
+
+		// 将构建好的选项应用到 ChatClient.Builder 中
+<span class="fc" id="L45">		builder.defaultOptions(ZhiPuAiChatOptions.builder()</span>
+<span class="fc" id="L46">			.topP(options.getTopP())</span>
+<span class="fc" id="L47">			.temperature(options.getTemperature())</span>
+<span class="fc" id="L48">			.maxTokens(options.getMaxTokens())</span>
+<span class="fc" id="L49">			.build());</span>
+<span class="fc" id="L50">		return builder.build();</span>
+	}
+
+	/**
+	 * 创建并返回基于知蒲AI的 {@link ChatModel} 实例。
+	 * @param options 聊天选项，包括 API Key、Base URL 以及模型类型等信息
+	 * @return 构建好的 ChatModel 实例
+	 */
+	@Override
+	public ChatModel chatModel(AIChatOptions options) {
+<span class="fc" id="L60">		var zhiPuAiApi = new ZhiPuAiApi(options.getBaseUrl(), options.getApiKey());</span>
+<span class="fc" id="L61">		return new ZhiPuAiChatModel(zhiPuAiApi, ZhiPuAiChatOptions.builder().model(options.getModelType()).build());</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AIChatClient.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">metersphere-ai-engine</a> &gt; <a href="index.source.html" class="el_package">io.metersphere.ai.engine.common</a> &gt; <span class="el_source">AIChatClient.java</span></div><h1>AIChatClient.java</h1><pre class="source lang-java linenums">package io.metersphere.ai.engine.common;
+
+import io.metersphere.ai.engine.advisor.LoggingCallAdvisor;
+import io.metersphere.ai.engine.advisor.LoggingStreamAdvisor;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.prompt.ChatOptions;
+
+import java.util.Optional;
+
+/**
+ * AI Chat Model
+ */
+<span class="fc" id="L14">public abstract class AIChatClient {</span>
+
+	public abstract ChatClient chatClient(AIChatOptions options);
+
+	public abstract ChatModel chatModel(AIChatOptions options);
+
+	/**
+	 * 添加顾问
+	 * @param options AIChatOptions 对象
+	 * @param builder ChatClient.Builder 对象
+	 */
+	public void addAdvisor(AIChatOptions options, ChatClient.Builder builder) {
+<span class="fc" id="L26">		Optional.of(options)</span>
+<span class="pc bpc" id="L27" title="1 of 2 branches missed.">			.filter(opt -&gt; !opt.isDisableLoggingAdvisor())</span>
+<span class="fc" id="L28">			.ifPresent(opt -&gt; builder.defaultAdvisors(new LoggingStreamAdvisor(), new LoggingCallAdvisor()));</span>
+<span class="fc" id="L29">	}</span>
+
+	/**
+	 * 构建 OpenAiChatOptions.Builder 实例
+	 * @param options AIChatOptions 对象
+	 * @return OpenAiChatOptions.Builder 实例
+	 */
+	public ChatOptions.Builder builderChatOptions(AIChatOptions options) {
+		// 使用单一的 OpenAiChatOptions.Builder 配置所有参数
+<span class="nc" id="L38">		ChatOptions.Builder optionsBuilder = ChatOptions.builder();</span>
+
+		// 温度设置
+<span class="nc" id="L41">		Optional.of(options.getTemperature())</span>
+<span class="nc bnc" id="L42" title="All 4 branches missed.">			.filter(temperature -&gt; temperature &gt;= 0 &amp;&amp; temperature &lt;= 2.0)</span>
+<span class="nc" id="L43">			.ifPresent(optionsBuilder::temperature);</span>
+
+		// 频率惩罚设置
+<span class="nc" id="L46">		Optional.of(options.getFrequencyPenalty())</span>
+<span class="nc bnc" id="L47" title="All 4 branches missed.">			.filter(frequencyPenalty -&gt; frequencyPenalty &gt;= -2.0 &amp;&amp; frequencyPenalty &lt;= 2.0)</span>
+<span class="nc" id="L48">			.ifPresent(optionsBuilder::frequencyPenalty);</span>
+
+		// 最大 token 设置
+<span class="nc" id="L51">		Optional.ofNullable(options.getMaxTokens()).ifPresent(optionsBuilder::maxTokens);</span>
+
+		// top_p 设置
+<span class="nc bnc" id="L54" title="All 4 branches missed.">		Optional.of(options.getTopP()).filter(topP -&gt; topP &gt;= 0.1 &amp;&amp; topP &lt;= 1).ifPresent(optionsBuilder::topP);</span>
+
+<span class="nc" id="L56">		return optionsBuilder;</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

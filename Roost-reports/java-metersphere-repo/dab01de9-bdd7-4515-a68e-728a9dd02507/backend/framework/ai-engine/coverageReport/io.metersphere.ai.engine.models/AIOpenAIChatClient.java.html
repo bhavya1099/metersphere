@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>AIOpenAIChatClient.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">metersphere-ai-engine</a> &gt; <a href="index.source.html" class="el_package">io.metersphere.ai.engine.models</a> &gt; <span class="el_source">AIOpenAIChatClient.java</span></div><h1>AIOpenAIChatClient.java</h1><pre class="source lang-java linenums">package io.metersphere.ai.engine.models;
+
+import io.metersphere.ai.engine.common.AIChatClient;
+import io.metersphere.ai.engine.common.AIChatOptions;
+import io.metersphere.ai.engine.common.AIModelType;
+import io.metersphere.ai.engine.common.AIRegister;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.openai.OpenAiChatModel;
+import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.stereotype.Component;
+
+import java.util.HashMap;
+
+/**
+ * 该类实现了 AIChatModel 接口，用于集成 OpenAI 的聊天 API。 提供了使用 OpenAI 的 API 和选项创建 ChatClient 和
+ * ChatModel 的方法。 该类被注解为 Spring 的组件，并注册为 OPEN_AI 模型类型。
+ */
+@AIRegister(AIModelType.OPEN_AI)
+@Component
+<span class="nc" id="L22">public class AIOpenAIChatClient extends AIChatClient {</span>
+
+	/**
+	 * 使用提供的选项创建一个 ChatClient 实例。
+	 * @param options 包含 API 密钥、模型类型及其他设置的选项。
+	 * @return 配置好的 ChatClient 实例。
+	 */
+	@Override
+	public ChatClient chatClient(AIChatOptions options) {
+<span class="nc" id="L31">		ChatClient.Builder builder = ChatClient.builder(chatModel(options));</span>
+
+		// 添加默认顾问
+<span class="nc" id="L34">		this.addAdvisor(options, builder);</span>
+
+		// 将构建好的选项应用到 ChatClient.Builder 中
+<span class="nc" id="L37">		builder.defaultOptions(this.builderChatOptions(options).build());</span>
+
+<span class="nc" id="L39">		return builder.build();</span>
+	}
+
+	/**
+	 * 创建一个 ChatModel 实例，用于与 OpenAI API 进行通信。
+	 * @param options 包含 API 密钥、基础 URL、模型类型等选项的对象。
+	 * @return 配置好的 ChatModel 实例。
+	 */
+	@Override
+	public ChatModel chatModel(AIChatOptions options) {
+		// 创建 OpenAiApi 实例
+<span class="nc" id="L50">		OpenAiApi openAiApi = OpenAiApi.builder().apiKey(options.getApiKey()).baseUrl(options.getBaseUrl()).build();</span>
+
+		// 创建 OpenAiChatModel 实例并配置
+<span class="nc" id="L53">		HashMap&lt;String, String&gt; headerMap = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L54">		headerMap.put(&quot;Accept-Encoding&quot;, &quot;gzip, deflate&quot;);</span>
+<span class="nc" id="L55">		return OpenAiChatModel.builder()</span>
+<span class="nc" id="L56">			.openAiApi(openAiApi)</span>
+<span class="nc" id="L57">			.defaultOptions(OpenAiChatOptions.builder().httpHeaders(headerMap).model(options.getModelType()).build())</span>
+<span class="nc" id="L58">			.build();</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

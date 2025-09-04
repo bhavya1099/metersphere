@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ChatToolEngine.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">metersphere-ai-engine</a> &gt; <a href="index.source.html" class="el_package">io.metersphere.ai.engine</a> &gt; <span class="el_source">ChatToolEngine.java</span></div><h1>ChatToolEngine.java</h1><pre class="source lang-java linenums">package io.metersphere.ai.engine;
+
+import io.metersphere.ai.engine.common.AIChatOptions;
+import io.metersphere.ai.engine.holder.ChatClientHolder;
+import io.metersphere.sdk.util.LogUtils;
+import lombok.Getter;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.PromptChatMemoryAdvisor;
+import org.springframework.ai.chat.memory.*;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.core.ParameterizedTypeReference;
+import reactor.core.publisher.Flux;
+
+import java.util.ArrayList;
+import java.util.LinkedList;
+import java.util.List;
+
+/**
+ * ChatToolEngine 用于处理带有工具支持的聊天请求。
+ * &lt;p&gt;
+ * 该引擎支持记忆功能、工具辅助以及流式和结构化响应的执行方式。
+ * &lt;/p&gt;
+ * &lt;p&gt;
+ * 使用示例： &lt;pre&gt;
+ * ChatResponse response = ChatToolEngine.builder(AIModelType.OPEN_AI,
+ *     AiChatOptions.builder()
+ *         .modelType(&quot;gpt-3.5-turbo&quot;)
+ *         .apiKey(&quot;sk-xxx&quot;)
+ *         .baseUrl(&quot;url&quot;)
+ *         .build())
+ *     .addPrompt(&quot;明天时间是多少&quot;)
+ *     .tools(new DateTimeTool())
+ *     .executeChatResponse();
+ * &lt;/pre&gt;
+ * &lt;/p&gt;
+ */
+
+<span class="nc" id="L39">public class ChatToolEngine {</span>
+
+	/**
+	 * 创建一个 ChatToolEngine.Builder 实例，用于构造带工具支持的聊天请求。
+	 * @param modelType 模型类型
+	 * @param options 聊天选项
+	 * @return Builder 实例
+	 */
+	public static Builder builder(String modelType, AIChatOptions options) {
+<span class="nc" id="L48">		return new Builder(modelType, options);</span>
+	}
+
+	/**
+	 * Builder 内部类用于构造和执行带工具支持的聊天请求。
+	 */
+	public static class Builder {
+
+		/**
+		 * 聊天记忆对象，用于存储对话历史记录。
+		 */
+<span class="nc" id="L59">		ChatMemory chatMemory = MessageWindowChatMemory.builder()</span>
+<span class="nc" id="L60">			.chatMemoryRepository(new InMemoryChatMemoryRepository())</span>
+<span class="nc" id="L61">			.maxMessages(10)</span>
+<span class="nc" id="L62">			.build();</span>
+
+		/**
+		 * 聊天客户端实例。
+		 */
+		@Getter
+		private final ChatClient chatClient;
+
+		/**
+		 * 工具列表。
+		 */
+<span class="nc" id="L73">		private final List&lt;Object&gt; tools = new LinkedList&lt;&gt;();</span>
+
+		/**
+		 * 聊天提示信息。
+		 */
+		private String prompt;
+
+		/**
+		 * 系统角色
+		 */
+		private String system;
+
+		/**
+		 * 私有构造函数，通过模型类型和选项初始化聊天客户端。
+		 * @param modelType 模型类型
+		 * @param options 聊天选项
+		 */
+<span class="nc" id="L90">		private Builder(String modelType, AIChatOptions options) {</span>
+<span class="nc" id="L91">			this.chatClient = ChatClientHolder.getChatClient(modelType, options);</span>
+<span class="nc" id="L92">		}</span>
+
+		/**
+		 * 向聊天记忆中添加一条消息记录。
+		 * @param conversationId 对话 ID
+		 * @param msg 消息内容
+		 * @return 当前 Builder 实例，用于链式调用
+		 */
+		public Builder addMemory(String conversationId, String msg) {
+<span class="nc" id="L101">			this.chatMemory.add(conversationId, new UserMessage(msg));</span>
+<span class="nc" id="L102">			return this;</span>
+		}
+
+		/**
+		 * 添加工具支持，支持传入多个工具对象。
+		 * @param tools 工具数组
+		 * @return 当前 Builder 实例，用于链式调用
+		 */
+		public Builder tools(Object... tools) {
+<span class="nc" id="L111">			this.tools.addAll(List.of(tools));</span>
+<span class="nc" id="L112">			return this;</span>
+		}
+
+		/**
+		 * 设置聊天请求的提示信息。
+		 * @param prompt 聊天提示信息
+		 * @return 当前 Builder 实例，用于链式调用
+		 */
+		public Builder prompt(String prompt) {
+<span class="nc" id="L121">			this.prompt = prompt;</span>
+<span class="nc" id="L122">			return this;</span>
+		}
+
+		/**
+		 * 设置系统角色。
+		 * @param system 系统角色
+		 * @return 当前 Builder 实例，用于链式调用
+		 */
+		public Builder system(String system) {
+<span class="nc" id="L131">			this.system = system;</span>
+<span class="nc" id="L132">			return this;</span>
+		}
+
+		/**
+		 * 执行聊天请求，并以字符串形式返回响应内容。
+		 * @return 聊天响应内容
+		 */
+		public String execute() {
+<span class="nc" id="L140">			LogUtils.info(&quot;Processing chat request for messages: {}&quot;, chatMemory);</span>
+<span class="nc" id="L141">			return buildRequest().call().content();</span>
+		}
+
+		/**
+		 * 执行聊天请求，返回 {@link ChatResponse} 对象， 包含详细的响应信息和元数据。
+		 * @return 聊天响应对象
+		 */
+		public ChatResponse executeChatResponse() {
+<span class="nc" id="L149">			LogUtils.info(&quot;Starting chat response for messages: {}&quot;, chatMemory);</span>
+<span class="nc" id="L150">			return buildRequest().call().chatResponse();</span>
+		}
+
+		/**
+		 * 执行聊天流请求，返回 Flux 流，适用于响应数据流式输出的场景。
+		 * @return 聊天响应内容流
+		 */
+		public Flux&lt;String&gt; executeStream() {
+<span class="nc" id="L158">			LogUtils.info(&quot;Starting chat stream for messages: {}&quot;, chatMemory);</span>
+<span class="nc" id="L159">			return buildRequest().stream().content();</span>
+		}
+
+		/**
+		 * 执行结构化聊天请求，并将响应转换为指定的数据结构。
+		 * @param clazz 期望的响应数据类型
+		 * @param &lt;T&gt; 响应数据的泛型类型
+		 * @return 结构化的聊天响应
+		 */
+		public &lt;T&gt; T executeStructured(Class&lt;T&gt; clazz) {
+<span class="nc" id="L169">			LogUtils.info(&quot;Processing structured chat request for messages: {}&quot;, prompt);</span>
+<span class="nc" id="L170">			return buildRequest().call().entity(clazz);</span>
+		}
+
+		/**
+		 * 执行结构化聊天请求，并将响应转换为指定的数据结构。
+		 * @param responseType 期望的响应数据类型引用
+		 * @param &lt;T&gt; 响应数据的泛型类型
+		 * @return 结构化的聊天响应
+		 */
+		public &lt;T&gt; T executeStructured(ParameterizedTypeReference&lt;T&gt; responseType) {
+<span class="nc" id="L180">			LogUtils.info(&quot;Processing structured chat request for messages: {}&quot;, prompt);</span>
+<span class="nc" id="L181">			return buildRequest().call().entity(responseType);</span>
+		}
+
+		/**
+		 * 用于构建ChatClient请求规约的建造者类。
+		 * &lt;p&gt;
+		 * 本类采用流畅接口设计模式，支持链式调用方式配置请求参数，并对输入参数进行有效性校验。
+		 * &lt;/p&gt;
+		 *
+		 * @see ChatClient.ChatClientRequestSpec
+		 */
+<span class="nc" id="L192">		private class RequestBuilder {</span>
+
+			private ChatMemory chatMemory;
+
+			private String system;
+
+			private String prompt;
+
+			private List&lt;Object&gt; tools;
+
+			/**
+			 * 配置聊天记忆上下文
+			 * @param memory 聊天记忆实例，记录历史对话信息。允许为null值， 表示不启用记忆功能
+			 * @return 当前建造者实例，支持链式调用
+			 */
+			public RequestBuilder withChatMemory(ChatMemory memory) {
+<span class="nc" id="L208">				this.chatMemory = memory;</span>
+<span class="nc" id="L209">				return this;</span>
+			}
+
+			/**
+			 * 设置系统级提示消息
+			 * &lt;p&gt;
+			 * 当传入值为null或空白字符串时自动忽略该配置项
+			 * &lt;/p&gt;
+			 * @param system 系统消息内容，用于定义AI的基础行为模式
+			 * @return 当前建造者实例，支持链式调用
+			 */
+			public RequestBuilder withSystemMessage(String system) {
+<span class="nc bnc" id="L221" title="All 4 branches missed.">				if (system != null &amp;&amp; !system.isBlank()) {</span>
+<span class="nc" id="L222">					this.system = system;</span>
+				}
+<span class="nc" id="L224">				return this;</span>
+			}
+
+			/**
+			 * 设置用户输入的提示内容
+			 * @param prompt 用户输入的提示文本，不可为空
+			 * @return 当前建造者实例，支持链式调用
+			 * @throws IllegalArgumentException 当提示内容为空或仅包含空白字符时抛出
+			 */
+			public RequestBuilder withUserPrompt(String prompt) {
+<span class="nc bnc" id="L234" title="All 4 branches missed.">				if (prompt == null || prompt.isBlank()) {</span>
+<span class="nc" id="L235">					throw new IllegalArgumentException(&quot;Prompt cannot be empty&quot;);</span>
+				}
+<span class="nc" id="L237">				this.prompt = prompt;</span>
+<span class="nc" id="L238">				return this;</span>
+			}
+
+			/**
+			 * 配置要启用的工具集合
+			 * &lt;p&gt;
+			 * 当传入空列表或null值时自动忽略该配置项
+			 * &lt;/p&gt;
+			 * @param tools 工具对象列表，用于扩展AI的功能能力
+			 * @return 当前建造者实例，支持链式调用
+			 */
+			public RequestBuilder withTools(List&lt;Object&gt; tools) {
+<span class="nc bnc" id="L250" title="All 4 branches missed.">				if (tools != null &amp;&amp; !tools.isEmpty()) {</span>
+<span class="nc" id="L251">					this.tools = new ArrayList&lt;&gt;(tools);</span>
+				}
+<span class="nc" id="L253">				return this;</span>
+			}
+
+			/**
+			 * 构建最终的请求规约对象
+			 * &lt;p&gt;
+			 * 根据已配置的参数按以下顺序构建请求：
+			 * &lt;ol&gt;
+			 * &lt;li&gt;若配置了聊天记忆，添加记忆顾问&lt;/li&gt;
+			 * &lt;li&gt;若存在系统消息，添加系统级提示&lt;/li&gt;
+			 * &lt;li&gt;添加必须的用户提示&lt;/li&gt;
+			 * &lt;li&gt;若配置了工具列表，启用指定工具&lt;/li&gt;
+			 * &lt;/ol&gt;
+			 * &lt;/p&gt;
+			 * @return 配置完成的ChatClient请求规约实例
+			 */
+			public ChatClient.ChatClientRequestSpec build() {
+<span class="nc" id="L270">				ChatClient.ChatClientRequestSpec request = chatClient.prompt();</span>
+
+<span class="nc bnc" id="L272" title="All 2 branches missed.">				if (chatMemory != null) {</span>
+<span class="nc" id="L273">					request = request.advisors(PromptChatMemoryAdvisor.builder(chatMemory).build());</span>
+				}
+
+<span class="nc bnc" id="L276" title="All 2 branches missed.">				if (system != null) {</span>
+<span class="nc" id="L277">					request = request.system(system);</span>
+				}
+
+<span class="nc" id="L280">				request = request.user(prompt);</span>
+
+<span class="nc bnc" id="L282" title="All 2 branches missed.">				if (tools != null) {</span>
+<span class="nc" id="L283">					request = request.tools(tools.toArray());</span>
+				}
+
+<span class="nc" id="L286">				return request;</span>
+			}
+
+		}
+
+		/**
+		 * 构建基础请求规约对象
+		 * &lt;p&gt;
+		 * 在构建过程中会进行以下校验：
+		 * &lt;ul&gt;
+		 * &lt;li&gt;检查用户提示是否已正确设置&lt;/li&gt;
+		 * &lt;li&gt;验证所有参数的有效性&lt;/li&gt;
+		 * &lt;/ul&gt;
+		 * &lt;/p&gt;
+		 * @return 配置完成的ChatClient请求规约实例
+		 * @throws IllegalStateException 当未设置用户提示时抛出
+		 */
+		private ChatClient.ChatClientRequestSpec buildRequest() {
+<span class="nc bnc" id="L304" title="All 4 branches missed.">			if (prompt == null || prompt.isEmpty()) {</span>
+<span class="nc" id="L305">				throw new IllegalStateException(&quot;Prompt must be set before execution.&quot;);</span>
+			}
+
+<span class="nc" id="L308">			return new RequestBuilder().withChatMemory(chatMemory)</span>
+<span class="nc" id="L309">				.withSystemMessage(system)</span>
+<span class="nc" id="L310">				.withUserPrompt(prompt)</span>
+<span class="nc" id="L311">				.withTools(tools)</span>
+<span class="nc" id="L312">				.build();</span>
+		}
+
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>

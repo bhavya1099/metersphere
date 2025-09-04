@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>FileReaderTool.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">metersphere-ai-engine</a> &gt; <a href="index.source.html" class="el_package">io.metersphere.ai.engine.tools</a> &gt; <span class="el_source">FileReaderTool.java</span></div><h1>FileReaderTool.java</h1><pre class="source lang-java linenums">package io.metersphere.ai.engine.tools;
+
+import org.springframework.ai.document.Document;
+import org.springframework.ai.reader.tika.TikaDocumentReader;
+import org.springframework.ai.tool.annotation.Tool;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.InputStreamResource;
+import org.springframework.core.io.Resource;
+import org.springframework.util.StreamUtils;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+/**
+ * 文件读取工具类，支持本地文件、ClassPath资源、InputStream
+ */
+<span class="nc" id="L20">public class FileReaderTool {</span>
+
+	/**
+	 * 读取文件内容（自动识别路径类型）
+	 * @param filePath 文件路径（支持绝对路径、相对路径、classpath:前缀）
+	 * @return 提取的文本内容
+	 */
+	@Tool(description = &quot;根据文件地址读取文件内容&quot;)
+	public String readFile(String filePath) {
+		try {
+<span class="nc" id="L30">			TikaDocumentReader reader = new TikaDocumentReader(new FileSystemResource(filePath));</span>
+
+			// 提取文本
+<span class="nc" id="L33">			var documents = reader.get();</span>
+<span class="nc bnc" id="L34" title="All 2 branches missed.">			return documents.isEmpty() ? &quot;&quot; : documents.getFirst().getFormattedContent();</span>
+		}
+<span class="nc" id="L36">		catch (Exception e) {</span>
+<span class="nc" id="L37">			return &quot;&quot;;</span>
+		}
+	}
+
+	/**
+	 * 读取文件并返回 Document 列表
+	 */
+	public List&lt;Document&gt; readFileAsDocuments(String filePath) throws IOException {
+<span class="nc" id="L45">		Resource resource = resolveResource(filePath);</span>
+<span class="nc" id="L46">		return new TikaDocumentReader(resource).get();</span>
+	}
+
+	/**
+	 * 从 InputStream 读取文件
+	 */
+	public String readFromStream(InputStream inputStream) {
+<span class="nc" id="L53">		TikaDocumentReader reader = new TikaDocumentReader(convertToResource(inputStream));</span>
+<span class="nc" id="L54">		List&lt;Document&gt; documents = reader.get();</span>
+<span class="nc bnc" id="L55" title="All 2 branches missed.">		return documents.isEmpty() ? &quot;&quot; : documents.getFirst().getFormattedContent();</span>
+	}
+
+	/**
+	 * 解析资源路径（自动判断是否为 classpath 或文件系统）
+	 */
+	private Resource resolveResource(String filePath) {
+<span class="nc bnc" id="L62" title="All 2 branches missed.">		if (filePath.startsWith(&quot;classpath:&quot;)) {</span>
+<span class="nc" id="L63">			return new ClassPathResource(filePath.substring(&quot;classpath:&quot;.length()));</span>
+		}
+		else {
+<span class="nc" id="L66">			return new FileSystemResource(filePath);</span>
+		}
+	}
+
+	/**
+	 * 读取 ClassPath 下的文件
+	 */
+	public String readClassPathFile(String classPath) throws IOException {
+<span class="nc" id="L74">		try (InputStream inputStream = new ClassPathResource(classPath).getInputStream()) {</span>
+<span class="nc" id="L75">			return StreamUtils.copyToString(inputStream, StandardCharsets.UTF_8);</span>
+		}
+	}
+
+	private static Resource convertToResource(InputStream inputStream) {
+		// 直接包装 InputStream
+<span class="nc" id="L81">		return new InputStreamResource(inputStream);</span>
+	}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.11.202310140853</span></div></body></html>
